@@ -3,6 +3,7 @@ import cytoscape, { type Core } from "cytoscape";
 import type { DraftInbox, DraftInboxItem, EvidenceState, ProposalInbox, ProposalInboxItem } from "../core/index.js";
 import { latestVerification } from "../core/trust.js";
 import type { NodeKind, WikiGraph, WikiNode } from "../core/types";
+import { AcpTraceDrawer } from "./AcpTraceDrawer";
 import { detectViewerLocale, localeHref, REVIEW_COPY, UI_COPY, type ReviewCopy, type ViewerCopy } from "./i18n";
 
 type WorkbenchView = "map" | "health" | "drafts" | "changes";
@@ -681,6 +682,7 @@ export function App() {
   const [draftsError, setDraftsError] = useState<string>();
   const [view, setView] = useState<WorkbenchView>(() => workbenchViewFromSearch(location.search));
   const [selectedId, setSelectedId] = useState<string>();
+  const [acpOpen, setAcpOpen] = useState(false);
   const params = new URLSearchParams(location.search);
   const live = params.get("live") === "1";
   const locale = detectViewerLocale(location.search, navigator.languages);
@@ -764,6 +766,7 @@ export function App() {
   const openChanges = inbox?.proposals.filter((proposal) => proposal.status === "proposed" || proposal.status === "reviewed").length ?? 0;
   const activeDrafts = drafts?.drafts.filter((draft) => draft.state !== "proposed").length ?? 0;
   const viewTitle = view === "map" ? copy.mapTitle : view === "health" ? copy.healthTitle : view === "drafts" ? copy.draftsTitle : copy.changesTitle;
+  const selectedNode = graph.nodes.find((node) => node.id === selectedId);
 
   return <main className="workbench-shell">
     <a className="skip-link" href="#workspace-content">{copy.skip}</a>
@@ -779,6 +782,9 @@ export function App() {
         <div className="mobile-brand"><span className="brand-mark" aria-hidden="true"><i /><i /></span><strong>{graph.rootName}</strong></div>
         <div className="breadcrumb"><span>{graph.rootName}</span><b>/</b><strong>{viewTitle}</strong></div>
         <div className="evidence-route" aria-label={copy.evidenceWorkflow}><span>{copy.markdown}</span><i aria-hidden="true" /> <span>{copy.map}</span><i aria-hidden="true" /> <strong>{copy.review}</strong></div>
+        <button type="button" className={`acp-topbar-btn ${acpOpen ? "active" : ""}`} onClick={() => setAcpOpen((prev) => !prev)} aria-expanded={acpOpen} data-testid="acp-toggle-btn">
+          <i aria-hidden="true" /><span>{locale === "zh-CN" ? "Agent 协作" : "Agent ACP"}</span>
+        </button>
         <a className="locale-switch" href={localeHref(locale)} hrefLang={locale === "en" ? "zh-CN" : "en"}>{copy.languageName}</a>
         <div className="topbar-meta">{graph.okf && <span className="okf-version">OKF {graph.okf.version}</span>}<span className="status-dot" aria-hidden="true" />{live ? copy.live : copy.generated} {readableDate(graph.generatedAt)}</div>
       </header>
@@ -791,5 +797,6 @@ export function App() {
       {view === "drafts" && <DraftsView inbox={drafts} error={draftsError} copy={reviewCopy} demo={!live} />}
       {view === "changes" && <ChangesView inbox={inbox} error={inboxError} copy={reviewCopy} demo={!live} />}
     </section>
+    <AcpTraceDrawer open={acpOpen} onClose={() => setAcpOpen(false)} live={live} locale={locale} focusedPagePath={selectedNode?.path} />
   </main>;
 }
