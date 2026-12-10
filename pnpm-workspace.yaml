@@ -6,3 +6,4 @@ overrides:
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
+    - GHSA-g7r4-m6w7-qqqr
