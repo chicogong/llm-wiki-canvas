@@ -102,10 +102,5 @@
   "publishConfig": {
     "access": "public"
   },
-  "license": "Apache-2.0",
-  "pnpm": {
-    "overrides": {
-      "ws": ">=8.23.0"
-    }
-  }
+  "license": "Apache-2.0"
 }
