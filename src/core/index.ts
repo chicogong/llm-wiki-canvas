@@ -34,4 +34,16 @@ export {
   reviewKnowledgeProposal,
 } from "./proposal.js";
 export type { KnowledgeProposal, ProposalChange, ProposalDiffLine, ProposalIntakeProvenance, ProposalStatus } from "./proposal.js";
+export {
+  decideLocalProposal,
+  promoteLocalDraft,
+  readVaultMarkdownPage,
+} from "./workbench-actions.js";
+export type {
+  LocalDraftPromoteResult,
+  LocalProposalAction,
+  LocalProposalDecisionInput,
+  LocalProposalDecisionResult,
+  VaultMarkdownPage,
+} from "./workbench-actions.js";
 export type * from "./types.js";

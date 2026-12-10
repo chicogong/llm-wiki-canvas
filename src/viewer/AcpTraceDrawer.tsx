@@ -492,6 +492,47 @@ export function AcpTraceDrawer({
             <code>{focusedPagePath}</code>
           </div>
         )}
+        <div className="acp-quick-prompts" role="group" aria-label={zh ? "快捷任务" : "Quick actions"}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              setInput(
+                zh
+                  ? `审查 ${focusedPagePath ?? "当前页面"} 的引用来源、OKF 信任信号和断链风险，给出修订建议。`
+                  : `Audit ${focusedPagePath ?? "the focused page"} for citations, OKF trust signals, and broken links.`
+              )
+            }
+          >
+            {zh ? "审查引用与健康度" : "Audit citations"}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              setInput(
+                zh
+                  ? `为 ${focusedPagePath ?? "当前页面"} 提炼核心概念摘要，并建议应该补充的 [[WikiLink]] 关联。`
+                  : `Summarize key concepts in ${focusedPagePath ?? "this page"} and suggest missing [[WikiLinks]].`
+              )
+            }
+          >
+            {zh ? "补全双链建议" : "Suggest [[WikiLinks]]"}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              setInput(
+                zh
+                  ? `基于 ${focusedPagePath ?? "当前页面"} 起草一份面向 .lwc/proposals 的结构化更新草稿。`
+                  : `Draft a structured update for ${focusedPagePath ?? "this page"} ready for .lwc/proposals.`
+              )
+            }
+          >
+            {zh ? "起草变更提案" : "Draft proposal"}
+          </button>
+        </div>
         <textarea
           rows={2}
           value={input}

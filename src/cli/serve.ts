@@ -3,7 +3,7 @@ import { access, readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fg from "fast-glob";
-import { buildGraph, readDraftInbox, readProposalInbox, type DraftInbox, type ProposalInbox, type WikiGraph } from "../core/index.js";
+import { buildGraph, decideLocalProposal, promoteLocalDraft, readDraftInbox, readProposalInbox, readVaultMarkdownPage, type DraftInbox, type LocalProposalAction, type ProposalInbox, type WikiGraph } from "../core/index.js";
 import { isLwcAcpProviderId, LwcAcpBridge, type LwcAcpProviderId } from "../core/acp-bridge.js";
 
 const IGNORED_MARKDOWN = [
@@ -118,7 +118,11 @@ async function readJsonBody(request: IncomingMessage): Promise<Record<string, un
   }
   const raw = Buffer.concat(chunks).toString("utf8").trim();
   if (!raw) return {};
-  return JSON.parse(raw) as Record<string, unknown>;
+  const parsed = JSON.parse(raw) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Request body must be a JSON object");
+  }
+  return parsed as Record<string, unknown>;
 }
 
 export async function startWikiServer(options: WikiServerOptions): Promise<WikiServer> {
@@ -140,6 +144,12 @@ export async function startWikiServer(options: WikiServerOptions): Promise<WikiS
   let draftsFingerprint = await draftFingerprint(root);
   let rebuilding = false;
   let closed = false;
+  let mutationChain: Promise<unknown> = Promise.resolve();
+  const withMutationLock = <T>(task: () => Promise<T>): Promise<T> => {
+    const next = mutationChain.then(task, task);
+    mutationChain = next.then(() => undefined, () => undefined);
+    return next;
+  };
   const eventClients = new Set<ServerResponse>();
   const acpClients = new Set<ServerResponse>();
   const acpBridge = new LwcAcpBridge(root);
@@ -266,8 +276,82 @@ export async function startWikiServer(options: WikiServerOptions): Promise<WikiS
         return;
       }
 
+      if (requestUrl.pathname === "/__lwc/proposals/decide") {
+        if (method !== "POST") {
+          response.writeHead(405, { Allow: "POST", ...securityHeaders() }).end();
+          return;
+        }
+        if (!isAllowedLocalOrigin(request)) {
+          sendJson(response, 403, { error: "Cross-origin proposal mutations are blocked" });
+          return;
+        }
+        try {
+          const body = await readJsonBody(request);
+          const file = typeof body.file === "string" ? body.file : "";
+          const action = body.action as LocalProposalAction;
+          const confirmation = typeof body.confirmation === "string" ? body.confirmation : "";
+          const reviewer = typeof body.reviewer === "string" ? body.reviewer : undefined;
+          const note = typeof body.note === "string" ? body.note : undefined;
+          const reason = typeof body.reason === "string" ? body.reason : undefined;
+          const result = await withMutationLock(async () => {
+            const decided = await decideLocalProposal(root, file, { action, confirmation, reviewer, note, reason });
+            if (decided.appliedPaths.length > 0) {
+              fingerprint = await markdownFingerprint(root);
+              await rebuild();
+            }
+            inboxFingerprint = await proposalFingerprint(root);
+            await refreshInbox();
+            return decided;
+          });
+          sendJson(response, 200, result);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const status = /changed|hash|conflict/i.test(msg) ? 409 : 400;
+          sendJson(response, status, { error: msg });
+        }
+        return;
+      }
+
+      if (requestUrl.pathname === "/__lwc/drafts/promote") {
+        if (method !== "POST") {
+          response.writeHead(405, { Allow: "POST", ...securityHeaders() }).end();
+          return;
+        }
+        if (!isAllowedLocalOrigin(request)) {
+          sendJson(response, 403, { error: "Cross-origin draft mutations are blocked" });
+          return;
+        }
+        try {
+          const body = await readJsonBody(request);
+          const file = typeof body.file === "string" ? body.file : "";
+          const summary = typeof body.summary === "string" ? body.summary : "";
+          const result = await withMutationLock(async () => {
+            const promoted = await promoteLocalDraft(root, file, summary);
+            draftsFingerprint = await draftFingerprint(root);
+            inboxFingerprint = await proposalFingerprint(root);
+            await Promise.all([refreshDrafts(), refreshInbox()]);
+            return promoted;
+          });
+          sendJson(response, 200, result);
+        } catch (err) {
+          sendJson(response, 400, { error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
       if (method !== "GET" && method !== "HEAD") {
         response.writeHead(405, { Allow: "GET, HEAD", ...securityHeaders() }).end();
+        return;
+      }
+      if (requestUrl.pathname === "/__lwc/page") {
+        const pagePath = requestUrl.searchParams.get("path") ?? "";
+        try {
+          const page = await readVaultMarkdownPage(root, pagePath);
+          sendJson(response, 200, page, method);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          sendJson(response, msg.startsWith("Page not found") ? 404 : 400, { error: msg }, method);
+        }
         return;
       }
       if (requestUrl.pathname === "/" && !requestUrl.searchParams.has("live")) {
