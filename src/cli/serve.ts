@@ -1,9 +1,10 @@
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { access, readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fg from "fast-glob";
 import { buildGraph, readDraftInbox, readProposalInbox, type DraftInbox, type ProposalInbox, type WikiGraph } from "../core/index.js";
+import { isLwcAcpProviderId, LwcAcpBridge, type LwcAcpProviderId } from "../core/acp-bridge.js";
 
 const IGNORED_MARKDOWN = [
   ".git/**", ".lwc/**", ".agents/**", ".claude/**", ".qoder/**", "node_modules/**",
@@ -95,6 +96,31 @@ function securityHeaders(): Record<string, string> {
   };
 }
 
+function isAllowedLocalOrigin(request: IncomingMessage): boolean {
+  const origin = request.headers.origin;
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost" || parsed.hostname === "::1" || parsed.hostname === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of request) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > 262_144) throw new Error("Request body too large");
+    chunks.push(buf);
+  }
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  if (!raw) return {};
+  return JSON.parse(raw) as Record<string, unknown>;
+}
+
 export async function startWikiServer(options: WikiServerOptions): Promise<WikiServer> {
   const root = path.resolve(options.root);
   const host = options.host ?? "127.0.0.1";
@@ -115,6 +141,26 @@ export async function startWikiServer(options: WikiServerOptions): Promise<WikiS
   let rebuilding = false;
   let closed = false;
   const eventClients = new Set<ServerResponse>();
+  const acpClients = new Set<ServerResponse>();
+  const acpBridge = new LwcAcpBridge(root);
+
+  const broadcastAcp = (payload: unknown): void => {
+    const frame = `data: ${JSON.stringify(payload)}\n\n`;
+    for (const client of acpClients) {
+      try {
+        client.write(frame);
+      } catch {
+        acpClients.delete(client);
+      }
+    }
+  };
+
+  const unsubscribeAcp = acpBridge.subscribe((ev) => {
+    broadcastAcp(ev);
+    if (ev.type === "connected" || ev.type === "complete" || ev.type === "stopped" || ev.type === "error") {
+      broadcastAcp({ type: "bridge-status", status: acpBridge.getStatus() });
+    }
+  });
 
   const rebuild = async (): Promise<WikiGraph> => {
     const next = await buildGraph(root);
@@ -137,14 +183,93 @@ export async function startWikiServer(options: WikiServerOptions): Promise<WikiS
     return next;
   };
 
+  const sendJson = (response: ServerResponse, statusCode: number, data: unknown, method = "GET"): void => {
+    const body = `${JSON.stringify(data)}\n`;
+    response.writeHead(statusCode, {
+      "Content-Type": CONTENT_TYPES[".json"],
+      "Cache-Control": "no-store",
+      "Content-Length": Buffer.byteLength(body),
+      ...securityHeaders(),
+    });
+    response.end(method === "HEAD" ? undefined : body);
+  };
+
   const server = createServer(async (request, response) => {
     try {
       const method = request.method ?? "GET";
+      const requestUrl = new URL(request.url ?? "/", `http://${host}`);
+
+      if (requestUrl.pathname.startsWith("/__lwc/acp/")) {
+        if (requestUrl.pathname === "/__lwc/acp/status" && (method === "GET" || method === "HEAD")) {
+          sendJson(response, 200, acpBridge.getStatus(), method);
+          return;
+        }
+        if (requestUrl.pathname === "/__lwc/acp/stream" && (method === "GET" || method === "HEAD")) {
+          response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", ...securityHeaders() });
+          if (method === "HEAD") {
+            response.end();
+            return;
+          }
+          response.write(`data: ${JSON.stringify({ type: "bridge-status", status: acpBridge.getStatus() })}\n\n`);
+          for (const item of acpBridge.getHistory()) {
+            response.write(`data: ${JSON.stringify(item)}\n\n`);
+          }
+          acpClients.add(response);
+          request.on("close", () => acpClients.delete(response));
+          return;
+        }
+        if (method !== "POST") {
+          response.writeHead(405, { Allow: "GET, HEAD, POST", ...securityHeaders() }).end();
+          return;
+        }
+        if (!isAllowedLocalOrigin(request)) {
+          sendJson(response, 403, { error: "Cross-origin ACP requests are blocked" });
+          return;
+        }
+        try {
+          const body = await readJsonBody(request);
+          if (requestUrl.pathname === "/__lwc/acp/connect") {
+            const provider: LwcAcpProviderId = isLwcAcpProviderId(body.provider) ? body.provider : "opencode";
+            const status = await acpBridge.connect(provider);
+            broadcastAcp({ type: "bridge-status", status });
+            sendJson(response, 200, status);
+            return;
+          }
+          if (requestUrl.pathname === "/__lwc/acp/prompt") {
+            const prompt = typeof body.prompt === "string" ? body.prompt : "";
+            const focusPath = typeof body.focusPath === "string" ? body.focusPath : undefined;
+            const provider: LwcAcpProviderId = isLwcAcpProviderId(body.provider) ? body.provider : "opencode";
+            const current = acpBridge.getStatus();
+            if (!current.connected || current.provider !== provider) {
+              const status = await acpBridge.connect(provider);
+              broadcastAcp({ type: "bridge-status", status });
+            }
+            const result = await acpBridge.prompt(prompt, focusPath);
+            sendJson(response, 200, result);
+            return;
+          }
+          if (requestUrl.pathname === "/__lwc/acp/cancel") {
+            const ok = await acpBridge.cancel();
+            sendJson(response, 200, { ok });
+            return;
+          }
+          if (requestUrl.pathname === "/__lwc/acp/stop") {
+            await acpBridge.stop();
+            broadcastAcp({ type: "bridge-status", status: acpBridge.getStatus() });
+            sendJson(response, 200, { ok: true });
+            return;
+          }
+          sendJson(response, 404, { error: "Unknown ACP endpoint" });
+        } catch (err) {
+          sendJson(response, 400, { error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
       if (method !== "GET" && method !== "HEAD") {
         response.writeHead(405, { Allow: "GET, HEAD", ...securityHeaders() }).end();
         return;
       }
-      const requestUrl = new URL(request.url ?? "/", `http://${host}`);
       if (requestUrl.pathname === "/" && !requestUrl.searchParams.has("live")) {
         response.writeHead(302, { Location: "/?live=1", "Cache-Control": "no-store", ...securityHeaders() }).end();
         return;
@@ -256,6 +381,10 @@ export async function startWikiServer(options: WikiServerOptions): Promise<WikiS
     if (closed) return;
     closed = true;
     if (timer) clearInterval(timer);
+    unsubscribeAcp();
+    await acpBridge.stop();
+    for (const client of acpClients) client.end();
+    acpClients.clear();
     for (const client of eventClients) client.end();
     eventClients.clear();
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

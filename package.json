@@ -2,16 +2,36 @@
   "name": "llm-wiki-canvas",
   "version": "0.2.0",
   "description": "A Git-style Proposal review layer before AI Agents change Markdown knowledge.",
-  "keywords": ["llm-wiki", "agent-knowledge", "human-in-the-loop", "markdown", "obsidian", "knowledge-graph", "local-first", "agent-skill"],
+  "keywords": [
+    "llm-wiki",
+    "agent-knowledge",
+    "human-in-the-loop",
+    "markdown",
+    "obsidian",
+    "knowledge-graph",
+    "local-first",
+    "agent-skill"
+  ],
   "homepage": "https://github.com/chicogong/llm-wiki-canvas#readme",
-  "bugs": {"url": "https://github.com/chicogong/llm-wiki-canvas/issues"},
-  "repository": {"type": "git", "url": "git+https://github.com/chicogong/llm-wiki-canvas.git"},
+  "bugs": {
+    "url": "https://github.com/chicogong/llm-wiki-canvas/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chicogong/llm-wiki-canvas.git"
+  },
   "type": "module",
   "bin": {
     "llm-wiki-canvas": "dist/index.js",
     "lwc": "dist/index.js"
   },
-  "files": ["dist", "viewer-dist", ".agents/skills/llm-wiki-canvas", "NOTICE", "THIRD_PARTY_LICENSES.txt"],
+  "files": [
+    "dist",
+    "viewer-dist",
+    ".agents/skills/llm-wiki-canvas",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES.txt"
+  ],
   "scripts": {
     "lwc": "tsx src/cli/index.ts",
     "dev": "vite --host 127.0.0.1",
@@ -75,8 +95,12 @@
     "vite": "^7.3.7",
     "vitest": "^4.1.12"
   },
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "packageManager": "pnpm@10.34.5",
-  "publishConfig": {"access": "public"},
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "Apache-2.0"
 }
