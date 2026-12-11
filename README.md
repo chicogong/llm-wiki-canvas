@@ -18,6 +18,23 @@ Markdown remains the source of truth. LWC does not upload your Vault or ship an 
 
 ![LLM Wiki Canvas Agent knowledge change review flow](public/social-preview.png)
 
+## Interactive local workbench
+
+Running `lwc serve /path/to/vault` opens a local loopback Workbench with live Markdown reading, two-step proposal approval, and multi-agent ACP collaboration:
+
+- **Knowledge Map & Markdown Reader**: Switch between Concentric Ring, Force-Directed, and Hierarchy Tree layouts with 1-hop / 2-hop neighborhood filters, drag-to-resize inspector, clickable `[[wikilink]]` navigation, task lists, and zero-dependency syntax highlighting.
+- **Dark Mode & `⌘K` Command Palette**: Press `⌘K` / `Ctrl+K` from any view to fuzzy-jump across pages, switch views/layouts, toggle dark/light theme, or open the ACP drawer.
+- **Two-Step Local Approval**: Review exact diffs, SHA-256 hashes, and topology impact in **Changes**, approve first (`proposed → reviewed`), then apply to the Vault (`reviewed → applied`) with automatic stale-base conflict blocking.
+- **Multi-Agent ACP Trace Sidebar**: Inspect agent reasoning, tool calls, and quick-action prompts side by side with the focused Markdown page.
+
+![Knowledge Map with local Markdown reader, clickable wikilinks, and syntax highlighting](docs/assets/workbench-map-markdown.png)
+
+| Dark Mode & `⌘K` Command Palette | Two-Step Proposal Approval & Exact Diff |
+| --- | --- |
+| ![Dark mode and Cmd+K command palette](docs/assets/workbench-dark-cmdk.png) | ![Local two-step proposal review and diff](docs/assets/workbench-changes-review.png) |
+
+![Multi-Agent ACP Trace sidebar](docs/assets/workbench-acp-drawer.png)
+
 ## The problem it solves
 
 Code changes can use branches, diffs, CI, review, and merge protection. When Agent-authored knowledge bypasses equivalent controls, a plausible Markdown edit can hide a stale source, an over-broad read, a concurrent overwrite, or a conclusion that cannot be traced back to evidence.
@@ -41,7 +58,7 @@ selected source + bounded context → Evidence Ledger → hash-bound draft → e
 
 - **Markdown stays the source of truth.** No proprietary database or forced migration.
 - **Evidence stays inspectable.** The Evidence Ledger shows the selected source, captured copy, source hash, declared target, isolated draft, and what the Agent produced.
-- **Relationships become visible.** Search, filter, and inspect the evidence around a page.
+- **Relationships become visible.** Search, filter by kind or 1/2-hop neighborhood, switch Ring/Force/Tree layouts, and read full Markdown pages with clickable `[[wikilink]]` jumps.
 - **Wiki quality becomes testable.** Broken links, ambiguous links, missing titles, and orphan pages have exact paths.
 - **OKF trust stays inspectable.** Open Knowledge Format v0.2 origin, verification, freshness, lifecycle, sources, and Attested Computation contracts travel through the graph and bounded context without becoming an opaque score or executable payload.
 - **The Canvas stays yours.** Rebuilds preserve adjusted positions, text/link/group annotations, and manual edges while placing only new pages.
@@ -50,7 +67,7 @@ selected source + bounded context → Evidence Ledger → hash-bound draft → e
 - **Agents use the same repository contract.** The included Skill guides file-first, human-reviewed changes without requiring MCP.
 - **Agent support is testable.** `lwc agents . --strict` verifies the actual Codex, Claude Code, Qoder, TRAE, and WorkBuddy entry files and emits a deterministic compatibility matrix for CI.
 - **Agent setup is conflict-safe.** `lwc init <workspace>` previews every entry point; `--write` creates only missing files and refuses the entire operation when an existing file is stale or unsafe.
-- **Proposals have a visible lifecycle.** Changes shows status, file actions, full hashes, exact diff lines, and safe CLI next steps without applying anything from the UI.
+- **Proposals enforce two-step governance.** Changes shows status, file actions, full hashes, exact diff lines, and safe CLI next steps; the static public demo stays strictly read-only, while the loopback local Workbench enforces explicit `Approve Proposal` before `Apply to Vault`.
 - **Relationship impact is visible before review.** The Change blueprint marks affected pages, added or removed links, and target-hash conflicts before anything is applied.
 - **Generated views are reproducible.** Stable node and edge IDs make graph fixtures and Git diffs meaningful.
 

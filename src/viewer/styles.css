@@ -287,8 +287,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .blueprint-label { color: var(--faint); font-size: 9px; text-transform: uppercase; letter-spacing: .05em; }
 .page-chip, .topology-link { min-width: 0; margin-top: 8px; padding: 9px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 7px; font-size: 10px; }
 .page-chip > span, .topology-link code, .topology-link strong { min-width: 0; overflow-wrap: anywhere; }
+.page-chip > span { display: grid; gap: 2px; }
+.page-chip small { color: var(--muted); font-size: 10px; }
 .link-arrow { margin-left: auto; }
 .topology-stable, .topology-legend { color: var(--muted); font-size: 10px; }
+.topology-legend { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 14px; }
+.topology-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .intake-provenance > div { min-width: 0; }
 .intake-provenance h3 { overflow-wrap: anywhere; }
 .intake-provenance dl, .evidence-ledger dl { min-width: 0; margin: 0; display: grid; align-content: start; gap: 0; }
@@ -862,9 +866,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 
 .page-reader-panel {
   margin-top: 12px;
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
+.page-reader-panel > * { min-width: 0; max-width: 100%; }
 .reader-meta-bar {
   display: flex;
   align-items: center;
@@ -898,6 +905,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   border-color: #efc9c9;
 }
 .md-reader {
+  min-width: 0;
+  max-width: 100%;
   padding: 14px 16px;
   background: #fafbfd;
   border: 1px solid var(--line);

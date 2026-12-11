@@ -18,6 +18,23 @@ Markdown 始终是事实源。LWC 不上传 Vault，也不内置 LLM、向量数
 
 ![LLM Wiki Canvas Agent 知识变更审查流程](public/social-preview.png)
 
+## 本地交互工作台
+
+运行 `lwc serve /path/to/vault` 即可打开本机回环工作台，在一个界面里完成知识图谱浏览、Markdown 原文阅读、两步提案审批与多 Agent ACP 协作：
+
+- **知识图谱 + Markdown 阅读器**：支持环形 / 星图 / 分层三种布局切换与 1 跳 / 2 跳邻域聚焦、右侧 Inspector 拖拽调宽、可点击 `[[wikilink]]` 跳转、任务清单和零依赖代码块语法高亮。
+- **深色模式与 `⌘K` 命令面板**：任意视图按 `⌘K` / `Ctrl+K` 即可模糊跳页、切换视图或布局、切换深浅色主题、一键呼出 Agent 协作抽屉。
+- **两步本地审批条**：在 **Changes** 检查精确 Diff、SHA-256 哈希和关系影响后，先点击「批准提案」（`proposed → reviewed`），再点击「写入 Vault 并重建图谱」（`reviewed → applied`），目标文件漂移时自动阻断写入。
+- **多 Agent ACP 协作侧边栏**：结合当前聚焦页面查看 Agent 推理链、工具调用记录与快捷提示词。
+
+![知识图谱与本地 Markdown 阅读器、可点击双链和代码语法高亮](docs/assets/workbench-map-markdown.png)
+
+| 深色模式与 `⌘K` 命令面板 | 两步本地审批条与精确 Diff |
+| --- | --- |
+| ![深色模式与 Cmd+K 命令面板](docs/assets/workbench-dark-cmdk.png) | ![两步本地审批与精确 Diff](docs/assets/workbench-changes-review.png) |
+
+![多 Agent ACP 协作追踪抽屉](docs/assets/workbench-acp-drawer.png)
+
 ## 它解决什么问题
 
 代码修改可以使用分支、diff、CI、Review 和合并保护。当 Agent 修改知识时绕过同等级控制，一段看起来正确的 Markdown 就可能使用过期资料、读取范围过大、覆盖并发修改，或者根本无法追溯结论来源。
@@ -41,7 +58,7 @@ LWC 给现有文件补上缺失的知识变更控制流程：
 
 - **Markdown 始终是事实源。** 不引入专有数据库，也不强制迁移已有 Vault。
 - **证据始终可以检查。** 证据账本展示选定来源、捕获副本、来源哈希、声明目标、隔离草稿与 Agent 实际产出。
-- **关系可以直接看见。** 搜索、筛选页面，并查看一个页面周围的证据与相邻关系。
+- **关系可以直接看见。** 支持按类型和 1/2 跳邻域筛选、环形/星图/分层布局切换，并在侧栏直接阅读带 `[[wikilink]]` 跳转和代码高亮的完整 Markdown。
 - **知识库质量可以测试。** 断链、歧义链接、缺少标题和孤立页面都有准确路径。
 - **OKF 信任信号可以检查。** Open Knowledge Format v0.2 的来源、验证、时效、生命周期、资料与 Attested Computation 契约会进入图谱和有限上下文，但不会变成不透明评分或可执行载荷。
 - **Canvas 的所有权仍属于你。** 重建时保留节点位置、文字/链接/分组批注和手工连线，只安置新增页面。
@@ -50,7 +67,7 @@ LWC 给现有文件补上缺失的知识变更控制流程：
 - **Agent 遵循同一套仓库契约。** 内置 Skill 指导 Agent 以文件为中心、经人工审查地工作，不依赖 MCP。
 - **Agent 支持情况可以测试。** `lwc agents . --strict` 会校验 Codex、Claude Code、Qoder、TRAE、WorkBuddy 的实际入口文件，并生成可由 CI 复现的兼容矩阵。
 - **Agent 初始化不会覆盖文件。** `lwc init <workspace>` 先预览全部入口；只有加 `--write` 才创建缺失文件，发现已有文件过期或不安全时整次拒绝写入。
-- **Proposal 生命周期可以直接检查。** Changes 展示状态、文件动作、完整哈希、精确 diff 和安全 CLI 下一步，但 UI 本身不执行 apply。
+- **Proposal 强制两步治理。** Changes 展示状态、文件动作、完整哈希、精确 diff 和安全 CLI 下一步；公开静态 Demo 保持严格只读，本机回环工作台强制先「批准提案」再「写入 Vault」。
 - **审核前即可看到关系影响。** Change blueprint 会标出受影响页面、新增或删除的链接，以及目标哈希冲突，且不会写入正式知识。
 - **生成视图可复现。** 稳定的节点和边 ID，让图谱 fixture 与 Git diff 有实际意义。
 

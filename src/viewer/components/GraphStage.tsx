@@ -63,11 +63,12 @@ function readGraphStylesheet(): StylesheetJson {
     { selector: "node[trust = 'human-reviewed']", style: { "border-color": palette.verified, "border-width": 3 } },
     { selector: "node[lifecycle = 'deprecated']", style: { "border-color": palette.warning, "border-style": "dashed", "border-width": 3 } },
     { selector: "node[stale = 'yes']", style: { "border-color": palette.danger, "border-style": "dashed", "border-width": 3 } },
-    { selector: "edge", style: { width: 1, "line-color": palette.relation, "target-arrow-color": palette.line, "target-arrow-shape": "triangle", "arrow-scale": 0.55, "curve-style": "bezier", opacity: 0.82, "transition-property": "opacity, line-color, width", "transition-duration": 160 } },
+    { selector: "edge", style: { width: 1.25, "line-color": palette.relation, "target-arrow-color": palette.line, "target-arrow-shape": "triangle", "arrow-scale": 0.65, "curve-style": "bezier", opacity: 0.88, "transition-property": "opacity, line-color, width", "transition-duration": 160 } },
     { selector: "edge.context", style: { width: 2.2, "line-color": palette.selected, "target-arrow-color": palette.selected, opacity: 0.98, "z-index": 20 } },
     { selector: "node.context", style: { "border-color": palette.selected, "border-width": 2.5, opacity: 1 } },
     { selector: ":selected", style: { "border-color": palette.selected, "border-width": 3, "underlay-color": palette.selected, "underlay-opacity": 0.16, "underlay-padding": 10, opacity: 1 } },
-    { selector: ".dimmed", style: { opacity: 0.24 } },
+    { selector: "node.dimmed", style: { opacity: 0.44 } },
+    { selector: "edge.dimmed", style: { opacity: 0.26 } },
     { selector: ".hidden", style: { display: "none" } },
   ];
 }

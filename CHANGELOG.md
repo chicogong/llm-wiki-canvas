@@ -4,6 +4,11 @@ All notable changes will be documented here. This project follows Semantic Versi
 
 ## [Unreleased]
 
+### Added
+
+- Upgraded the local loopback Workbench with an interactive Markdown reader (clickable `[[wikilink]]` navigation, task lists, safe external links, and zero-dependency code syntax highlighting), two-step proposal approval bar (`proposed → reviewed → applied` with SHA-256 conflict blocking), one-click draft promotion, and a multi-agent ACP Trace sidebar with quick-action prompts.
+- Added dark mode with system preference detection and in-place Cytoscape theme updates, a global `⌘K` / `Ctrl+K` command palette, a draggable/keyboard-accessible Inspector resizer with `ResizeObserver` canvas adaptation, and Concentric Ring / Force-Directed / Hierarchy Tree layout switching with 1-hop / 2-hop neighborhood filtering.
+
 ### Changed
 
 - Rebuilt the Drafts and Changes workbench layout around readable evidence dossiers, corrected nested ledger and comparison grids, aligned the three-stage review lifecycle, restored a keyboard-accessible page picker at narrow widths, and added breakpoint regressions for long paths and hashes.
